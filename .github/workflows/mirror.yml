@@ -1,0 +1,27 @@
+# Copies the pages to mlawrie/mlawrie.com so mlawrie.com serves the same content.
+name: Mirror to mlawrie.com
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy pages to the mirror repo
+        env:
+          KEY: ${{ secrets.MIRROR_DEPLOY_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts
+          git clone -q git@github.com:mlawrie/mlawrie.com.git ../mirror
+          cp index.html resume.html me.jpg ../mirror/
+          cd ../mirror
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name=mirror -c user.email=mirror@users.noreply.github.com commit -qm "Sync from main site"
+          git push -q
