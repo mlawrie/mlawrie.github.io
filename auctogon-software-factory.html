@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Auctogon software factory</title>
+<meta name="claude:search" content="An illustrated explainer of how Auctogon builds software with AI agents: specifications, decision records, rules, automated checks, seven specialist reviewers, automated QA and human sign-off. A long green-toned page with a monthly bar chart, an enforcement ladder, a seven-stage pipeline and two highlighted skills. Also: AI software development lifecycle, agentic coding workflow, software factory.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,400&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+<style>
+  :root {
+    --paper:      #f3f6f4;
+    --surface:    #ffffff;
+    --surface-2:  #eaefeb;
+    --ink:        #0b211c;
+    --ink-soft:   #35473f;
+    --mute:       #6b7d78;
+    --rule:       #d7ded9;
+    --rule-soft:  #e6ebe7;
+    --line-strong:#8fa49c;
+
+    --teal:       #09514d;
+    --teal-wash:  #e3edea;
+
+    --signal:     #1e8f52;
+    --signal-wash:#e0f0e6;
+
+    --amber:      #a4650f;
+    --amber-wash: #f7eddc;
+
+    --rust:       #9e3625;
+    --rust-wash:  #f6e4e0;
+
+    --shadow:     0 1px 2px rgba(11,33,28,.05), 0 8px 24px -12px rgba(11,33,28,.14);
+
+    --f-display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+    --f-body:    "Source Serif 4", Georgia, "Times New Roman", serif;
+    --f-mono:    "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+    --measure: 66ch;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --paper:      #08110f;
+      --surface:    #0f1a17;
+      --surface-2:  #16241f;
+      --ink:        #dfe9e4;
+      --ink-soft:   #b3c3bc;
+      --mute:       #829890;
+      --rule:       #24352f;
+      --rule-soft:  #1b2a25;
+      --line-strong:#547065;
+
+      --teal:       #58b7ac;
+      --teal-wash:  #122b28;
+
+      --signal:     #45d784;
+      --signal-wash:#12281d;
+
+      --amber:      #d9a441;
+      --amber-wash: #2b2317;
+
+      --rust:       #e08170;
+      --rust-wash:  #2c1a16;
+
+      --shadow:     0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper:      #08110f;
+    --surface:    #0f1a17;
+    --surface-2:  #16241f;
+    --ink:        #dfe9e4;
+    --ink-soft:   #b3c3bc;
+    --mute:       #829890;
+    --rule:       #24352f;
+    --rule-soft:  #1b2a25;
+    --line-strong:#547065;
+
+    --teal:       #58b7ac;
+    --teal-wash:  #122b28;
+
+    --signal:     #45d784;
+    --signal-wash:#12281d;
+
+    --amber:      #d9a441;
+    --amber-wash: #2b2317;
+
+    --rust:       #e08170;
+    --rust-wash:  #2c1a16;
+
+    --shadow:     0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--f-body);
+    font-size: 17px;
+    line-height: 1.58;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 0 24px 88px; }
+
+  /* ---------- type ---------- */
+
+  h1, h2, h3, .eyebrow, .stat-n, .lane-id, .sev-id, .step-n {
+    font-family: var(--f-display);
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: clamp(2.4rem, 6vw, 3.9rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.028em;
+    margin: 0;
+    max-width: 16ch;
+  }
+
+  h2 {
+    font-size: clamp(1.45rem, 3vw, 1.85rem);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.018em;
+    margin: 0 0 6px;
+  }
+
+  h3 { font-size: 1rem; font-weight: 650; margin: 0 0 6px; }
+
+  p { margin: 0 0 14px; max-width: var(--measure); }
+  p:last-child { margin-bottom: 0; }
+
+  a { color: var(--teal); text-underline-offset: 2px; }
+
+  .eyebrow {
+    font-size: .71rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin: 0 0 13px;
+  }
+
+  code { font-family: var(--f-mono); font-size: .84em; background: var(--surface-2); padding: .1em .38em; border-radius: 3px; color: var(--ink-soft); }
+
+  /* ---------- header ---------- */
+
+  header.masthead { padding: 82px 0 42px; border-bottom: 1px solid var(--rule); }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; padding: 0; list-style: none; }
+
+  .stats li {
+    flex: 1 1 min(210px, 40%);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-n {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--teal);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-l {
+    display: block;
+    margin-top: 5px;
+    font-family: var(--f-mono);
+    font-size: .67rem;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--mute);
+  }
+
+  /* ---------- section ---------- */
+
+  section.block { padding: 54px 0 0; }
+  .section-head { margin-bottom: 22px; }
+
+  /* ---------- do / never split ---------- */
+
+  .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 20px 22px 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .panel.does { border-top: 3px solid var(--teal); }
+  .panel.never { border-top: 3px solid var(--rule); background: var(--surface-2); box-shadow: none; }
+
+  .panel-k {
+    font-family: var(--f-mono);
+    font-size: .68rem;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 13px;
+  }
+
+  .panel.does .panel-k { color: var(--teal); }
+  .panel.never .panel-k { color: var(--mute); }
+
+  .panel ul { margin: 0; padding: 0; list-style: none; }
+
+  .panel li {
+    position: relative;
+    padding-left: 20px;
+    margin-bottom: 9px;
+    font-size: .96rem;
+    line-height: 1.45;
+  }
+
+  .panel li:last-child { margin-bottom: 0; }
+
+  .panel.does li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: .52em;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--teal);
+  }
+
+  .panel.never li { color: var(--mute); }
+
+  .panel.never li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: .68em;
+    width: 10px; height: 1.5px;
+    background: var(--mute);
+  }
+
+  /* ---------- masthead chart, growth, ladder ---------- */
+
+  .lede { margin-top: 18px; font-size: 1.12rem; color: var(--ink-soft); }
+  .asof { margin-top: 14px; font-size: .88rem; color: var(--mute); }
+
+  .jump { display: flex; gap: 8px 20px; overflow-x: auto; margin-top: 26px; font-size: .93rem; }
+  .jump a { flex: none; padding: 6px 0; }
+
+  .duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+  .duo > * { min-width: 0; }
+
+  .bars { display: grid; gap: 8px; margin: 4px 0 14px; }
+  .bar { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px; align-items: center; font-size: .9rem; }
+  .bar span:first-child { color: var(--mute); }
+  .bar div { display: flex; align-items: center; gap: 8px; }
+  .bar i { display: block; height: 20px; background: var(--teal); border-radius: 0 3px 3px 0; }
+  .bar.part i { background: transparent; border: 1.5px dashed var(--teal); border-left-width: 0; }
+  .bar b { font-family: var(--f-display); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+  table.growth { min-width: 0; }
+  table.growth td:not(:first-child), table.growth th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  table.growth td:last-child { font-family: var(--f-display); font-weight: 700; color: var(--teal); padding-right: 0; }
+  table.growth th:last-child { padding-right: 0; }
+
+  .fine { font-size: .88rem; line-height: 1.45; color: var(--mute); }
+
+  .points { margin: 14px 0 0; padding: 0; list-style: none; columns: 2 300px; column-gap: 34px; counter-reset: p; }
+  .points li { counter-increment: p; break-inside: avoid; padding: 7px 0 7px 32px; position: relative; font-size: .95rem; line-height: 1.42; border-bottom: 1px solid var(--rule-soft); }
+  .points li::before { content: counter(p); position: absolute; left: 0; font-family: var(--f-display); font-weight: 700; color: var(--teal); font-variant-numeric: tabular-nums; }
+
+  .ladder { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .ladder li { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 11px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; align-items: baseline; }
+  .ladder li:nth-child(2) { margin-right: 5%; }
+  .ladder li:nth-child(3) { margin-right: 10%; }
+  .ladder li:nth-child(4) { margin-right: 15%; }
+  .ladder li:nth-child(5) { margin-right: 20%; }
+  .ladder li:nth-child(6) { margin-right: 25%; background: transparent; border-style: dashed; color: var(--mute); }
+  .ladder strong { font-family: var(--f-display); font-weight: 650; }
+  .ladder em { font-style: normal; color: var(--teal); text-align: right; }
+  .ladder li:nth-child(6) em { color: var(--rust); }
+  @media (max-width: 620px) {
+    .ladder li { grid-template-columns: minmax(0, 1fr); margin-right: 0 !important; }
+    .ladder em { text-align: left; }
+  }
+
+  /* ---------- steps strip ---------- */
+
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; }
+
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 15px 16px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .step-n {
+    font-family: var(--f-mono);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--teal);
+    display: block;
+    margin-bottom: 7px;
+  }
+
+  .step p { font-size: .92rem; line-height: 1.42; color: var(--ink-soft); margin: 0; }
+
+  /* ---------- the rail ---------- */
+
+  .rail { display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 22px; }
+
+  .rail-line {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    justify-self: center;
+    width: 2px;
+    background: var(--rule);
+    border-radius: 2px;
+  }
+
+  .station {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    column-gap: 22px;
+    padding-bottom: 30px;
+  }
+
+  .marker {
+    grid-column: 1;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--teal);
+    color: var(--paper);
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: .95rem;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 0 0 5px var(--paper);
+    align-self: start;
+  }
+
+  .station-body { grid-column: 2; padding-top: 2px; }
+  .station-body h2 { margin-bottom: 3px; }
+
+  .runs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    margin: 0 0 12px;
+  }
+
+  .skill-chip {
+    font-family: var(--f-mono);
+    font-size: .72rem;
+    font-weight: 500;
+    color: var(--teal);
+    background: var(--teal-wash);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: .12em .45em;
+    white-space: nowrap;
+  }
+
+  .runs-t {
+    font-family: var(--f-mono);
+    font-size: .73rem;
+    letter-spacing: .04em;
+    color: var(--mute);
+    text-transform: uppercase;
+  }
+
+  .station ul { margin: 0 0 14px; padding: 0; list-style: none; max-width: var(--measure); }
+
+  .station ul li { position: relative; padding-left: 17px; margin-bottom: 6px; }
+
+  .station ul li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: .62em;
+    width: 7px; height: 1px;
+    background: var(--teal);
+  }
+
+  /* ---------- gate strip ---------- */
+
+  .gate {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--amber-wash);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 4px 4px 0;
+    padding: 9px 14px;
+    max-width: var(--measure);
+    font-size: .94rem;
+    color: var(--ink-soft);
+  }
+
+  .gate.none { background: var(--surface-2); border-left-color: var(--rule); }
+
+  .gate-tag {
+    font-family: var(--f-mono);
+    font-size: .67rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--amber);
+    white-space: nowrap;
+    padding-top: .24em;
+  }
+
+  .gate.none .gate-tag { color: var(--mute); }
+
+  /* ---------- notes ---------- */
+
+  .note {
+    margin-top: 12px;
+    background: var(--teal-wash);
+    border: 1px solid var(--teal);
+    border-radius: 4px;
+    padding: 13px 16px;
+  }
+
+  .note p { margin: 0; font-size: .94rem; max-width: 80ch; }
+  .note strong { font-family: var(--f-display); font-weight: 650; }
+
+  /* ---------- highlighted skill: shared ---------- */
+
+  section.highlight {
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--surface-2);
+    padding: 26px 26px 28px;
+    margin-top: 54px;
+    --conn: var(--line-strong);
+  }
+
+  section.highlight + section.highlight { margin-top: 18px; }
+  section.highlight .section-head { margin-bottom: 20px; }
+
+  .skill-title {
+    font-family: var(--f-mono);
+    font-weight: 700;
+    font-size: .82em;
+    color: var(--teal);
+    background: var(--teal-wash);
+    border-radius: 4px;
+    padding: .06em .34em;
+  }
+
+  .outlabel {
+    font-family: var(--f-mono);
+    font-size: .71rem;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin: 22px 0 9px;
+    max-width: none;
+  }
+
+  /* ---------- /adr funnel ---------- */
+
+  .funnel {
+    display: grid;
+    grid-template-columns: 1fr 22px 1fr 22px 1fr;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .fstage {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--teal);
+    border-radius: 4px;
+    padding: 15px 17px 17px;
+    box-shadow: var(--shadow);
+  }
+
+  .fstage-k {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: .67rem;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin-bottom: 4px;
+  }
+
+  .fstage p { font-size: .9rem; line-height: 1.42; color: var(--ink-soft); margin: 0; }
+
+  .vflow {
+    display: grid;
+    grid-template-columns: 1fr 22px 1fr 22px 1fr;
+    height: 34px;
+  }
+
+  .vflow-arrow { grid-column: 5; position: relative; }
+
+  .vflow-arrow::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0; bottom: 7px;
+    width: 2px;
+    transform: translateX(-50%);
+    background: var(--conn, var(--rule));
+  }
+
+  .vflow-arrow::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 0; height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 7px solid var(--conn, var(--rule));
+    transform: translateX(-50%);
+  }
+
+  .farrow { position: relative; }
+
+  .farrow::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 2px; right: 7px;
+    height: 2px;
+    transform: translateY(-50%);
+    background: var(--conn, var(--rule));
+  }
+
+  .farrow::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 0; height: 0;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 7px solid var(--conn, var(--rule));
+    transform: translateY(-50%);
+  }
+
+  table.adrout { min-width: 460px; }
+  table.adrout td:first-child { padding-right: 12px; }
+  table.adrout td:nth-child(2) { padding-right: 16px; white-space: nowrap; }
+
+  .adr-n {
+    font-family: var(--f-mono);
+    font-weight: 700;
+    font-size: .86rem;
+    color: var(--teal);
+    font-variant-numeric: tabular-nums;
+  }
+
+  tr.faded {
+    opacity: .34;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 92%);
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 92%);
+  }
+
+  tr.faded td { border-bottom: none; }
+
+  /* ---------- /review-pr flow ---------- */
+
+  .pipe {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 15px 17px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .pipe-k {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: .67rem;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin-bottom: 11px;
+  }
+
+  .filelist { display: grid; gap: 0; }
+
+  .filerow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 18px;
+    align-items: baseline;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+
+  .filerow:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .filerow code {
+    background: none;
+    padding: 0;
+    font-size: .8rem;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .lanetags {
+    font-family: var(--f-mono);
+    font-size: .68rem;
+    letter-spacing: .04em;
+    color: var(--teal);
+    white-space: nowrap;
+  }
+
+  .fan { display: block; width: 100%; height: auto; margin: 0; }
+  .fan path { fill: none; stroke: var(--conn, var(--rule)); stroke-width: 1.3; }
+  .fan .head { fill: var(--conn, var(--rule)); stroke: none; }
+
+  .lanes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+
+  .lane {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--rule);
+    border-radius: 4px;
+    padding: 12px 13px 13px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .lane.hit-p1 { border-top-color: var(--amber); }
+  .lane.hit-p2 { border-top-color: var(--teal); }
+  .lane.hit-p3 { border-top-color: var(--signal); }
+  .lane.clean { background: var(--surface-2); box-shadow: none; }
+
+  .lane-id {
+    font-family: var(--f-mono);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+
+  .lane.clean .lane-id { color: var(--ink-soft); }
+
+  .lane p { font-size: .86rem; line-height: 1.35; margin: 0; color: var(--ink-soft); flex: 1; }
+
+  .lane-v {
+    font-family: var(--f-mono);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    padding: .16em .45em;
+    border-radius: 3px;
+    align-self: flex-start;
+  }
+
+  .v-ok { background: transparent; color: var(--ink-soft); padding-left: 0; }
+
+  .findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+
+  .route { display: block; width: 100%; height: auto; margin: 0; }
+  .route path { fill: none; stroke: var(--conn, var(--rule)); stroke-width: 1.3; }
+  .route .head { fill: var(--conn, var(--rule)); stroke: none; }
+
+  .finding {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--rule);
+    border-radius: 0 4px 4px 0;
+    padding: 13px 16px 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .finding.f-p1 { border-left-color: var(--amber); }
+  .finding.f-p2 { border-left-color: var(--teal); }
+  .finding.f-p3 { border-left-color: var(--signal); }
+
+  .finding-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-bottom: 8px;
+  }
+
+  .finding-lane {
+    font-family: var(--f-mono);
+    font-size: .68rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--mute);
+  }
+
+  .finding-loc {
+    font-size: .74rem;
+    background: var(--surface-2);
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .finding p { font-size: .93rem; line-height: 1.48; margin: 0; max-width: 78ch; }
+  .finding strong { font-family: var(--f-display); font-weight: 650; }
+
+  /* ---------- table ---------- */
+
+  .tablewrap { overflow-x: auto; }
+
+  table { border-collapse: collapse; width: 100%; min-width: 500px; font-size: .92rem; }
+
+  th, td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+
+  th {
+    font-family: var(--f-mono);
+    font-size: .67rem;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--mute);
+    border-bottom-color: var(--rule);
+  }
+
+  .sev-id {
+    font-family: var(--f-mono);
+    font-weight: 700;
+    font-size: .79rem;
+    letter-spacing: .05em;
+    padding: .15em .5em;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .sev-p1 { background: var(--amber-wash);  color: var(--amber); }
+  .sev-p2 { background: var(--teal-wash);   color: var(--teal); }
+  .sev-p3 { background: var(--signal-wash); color: var(--signal); }
+
+  /* ---------- check breakdown ---------- */
+
+  .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+
+  .check {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 13px 15px 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .check-n {
+    display: block;
+    font-family: var(--f-display);
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--teal);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 4px;
+  }
+
+  .check h3 { font-size: .95rem; margin-bottom: 4px; }
+  .check p { font-size: .88rem; line-height: 1.42; color: var(--ink-soft); margin: 0; }
+
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+
+  /* below this width the seven lanes can't hold one row, so the routing diagram
+     is replaced by a stacked list with breathing room in its place */
+  @media (max-width: 900px) {
+    .lanes { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 26px 0; }
+    .fan { display: none; }
+    .findings { grid-template-columns: 1fr; }
+    .route { display: none; }
+  }
+
+  @media (max-width: 720px) {
+    .funnel { grid-template-columns: 1fr; gap: 10px; }
+    .vflow { grid-template-columns: 1fr; }
+    .vflow-arrow { grid-column: 1; }
+    .farrow { height: 18px; }
+    .farrow::before { top: 0; bottom: 7px; left: 50%; right: auto; width: 2px; height: auto; transform: translateX(-50%); }
+    .farrow::after {
+      top: auto; bottom: 0; right: auto; left: 50%;
+      border-top: 7px solid var(--conn, var(--rule));
+      border-bottom: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      transform: translateX(-50%);
+    }
+    .filerow { grid-template-columns: 1fr; gap: 3px; }
+  }
+
+  @media (max-width: 560px) {
+    .lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    section.highlight { padding: 20px 18px 22px; }
+  }
+
+  @media (max-width: 620px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 16px 72px; }
+    .rail, .station { grid-template-columns: 32px minmax(0, 1fr); column-gap: 15px; }
+    .marker { width: 28px; height: 28px; font-size: .82rem; box-shadow: 0 0 0 4px var(--paper); }
+    header.masthead { padding-top: 50px; }
+  }
+
+  /* ---------- self-specifying code ---------- */
+
+  section.big { margin-top: 60px; padding: 40px 34px 38px; background: var(--teal-wash); border: 1px solid var(--teal); border-radius: 6px; }
+  section.big h2 { font-size: clamp(1.8rem, 4.2vw, 2.6rem); line-height: 1.06; letter-spacing: -.024em; margin-bottom: 14px; }
+  section.big h3 { margin: 32px 0 8px; font-size: 1.1rem; }
+  section.big .panel h3 { margin-top: 0; }
+  pre.code { margin: 0; overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 18px 20px; font: 400 .84rem/1.75 var(--f-mono); color: var(--ink); }
+  pre.code b { font-weight: 700; color: var(--teal); }
+  .asks { margin: 0; padding: 0; list-style: none; }
+  .asks li { padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: .96rem; line-height: 1.42; }
+  .asks li:last-child { border-bottom: 0; }
+  .asks strong { font-family: var(--f-display); font-weight: 650; }
+  .lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .lines li { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 12px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: baseline; font-size: .94rem; line-height: 1.45; }
+  @media (max-width: 560px) { section.big { padding: 26px 18px; } }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Auctogon · How work gets built</p>
+    <h1>The Auctogon software factory</h1>
+    <p class="lede">Agents write all the code. People decide what to build, set the rules and sign off the result. This page is how that stays trustworthy.</p>
+    <ul class="stats">
+      <li><span class="stat-n">0</span><span class="stat-l">Lines written by hand</span></li>
+      <li><span class="stat-n">151</span><span class="stat-l">Decision records</span></li>
+      <li><span class="stat-n">82</span><span class="stat-l">Implementation rules</span></li>
+      <li><span class="stat-n">~465</span><span class="stat-l">Automated checks</span></li>
+      <li><span class="stat-n">275</span><span class="stat-l">Registered obligations</span></li>
+      <li><span class="stat-n">7</span><span class="stat-l">Specialist reviewers</span></li>
+      <li><span class="stat-n">60</span><span class="stat-l">Written procedures</span></li>
+      <li><span class="stat-n">16</span><span class="stat-l">Human decision points</span></li>
+    </ul>
+    <p class="asof">Counted from the codebase on 28 December 2026.</p>
+    <nav class="jump" aria-label="Sections">
+      <a href="#growth">Output</a><a href="#people">What people do</a><a href="#spec">Specification</a><a href="#self-specifying">Self-specifying code</a><a href="#line">The seven stages</a><a href="#learning">Learning</a><a href="#decisions">Decisions</a>
+    </nav>
+  </header>
+
+  <!-- ================= OUTPUT ================= -->
+  <section class="block" id="growth">
+    <div class="section-head">
+      <p class="eyebrow">Output</p>
+      <h2>Output has doubled since July, and the controls got tighter</h2>
+      <p>Merged pull requests went from 894 in July to 1,903 in November. The specification and the review around them grew over the same months.</p>
+    </div>
+    <div class="duo">
+      <div class="panel">
+        <h3>Pull requests merged per month, 2026</h3>
+        <div class="bars"><div class="bar"><span>Jun</span><div><i style="width:43.0%"></i><b>1,049</b></div></div>
+<div class="bar"><span>Jul</span><div><i style="width:36.6%"></i><b>894</b></div></div>
+<div class="bar"><span>Aug</span><div><i style="width:38.4%"></i><b>938</b></div></div>
+<div class="bar"><span>Sep</span><div><i style="width:59.4%"></i><b>1,448</b></div></div>
+<div class="bar"><span>Oct</span><div><i style="width:65.6%"></i><b>1,600</b></div></div>
+<div class="bar"><span>Nov</span><div><i style="width:78.0%"></i><b>1,903</b></div></div>
+<div class="bar part"><span>Dec</span><div><i style="width:39.1%"></i><b>953</b></div></div>
+</div>
+        <p class="fine">December is a part month, to the 28th.</p>
+      </div>
+      <div class="panel">
+        <h3>The controls around them</h3>
+        <table class="growth">
+          <thead><tr><th scope="col">&nbsp;</th><th scope="col">4 Sep</th><th scope="col">22 Oct</th><th scope="col">28 Dec</th></tr></thead>
+          <tbody>
+            <tr><td>Decision records</td><td>51</td><td>68</td><td>151</td></tr>
+            <tr><td>Rules</td><td>78</td><td>76</td><td>82</td></tr>
+            <tr><td>Procedures</td><td>37</td><td>47</td><td>60</td></tr>
+            <tr><td>Specialist reviewers</td><td>6</td><td>6</td><td>7</td></tr>
+          </tbody>
+        </table>
+        <p class="fine" style="margin-top:12px">Records jumped in November, when product rulings got records of their own and exceptions buried in rule files were moved into the record.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DIVISION OF LABOUR ================= -->
+  <section class="block" id="people">
+    <div class="section-head">
+      <p class="eyebrow">The division</p>
+      <h2>What a person actually does</h2>
+      <p>Every human act on this list is a <em>decision</em> or a <em>specification</em>. None is production.</p>
+    </div>
+    <div class="split">
+      <div class="panel does">
+        <span class="panel-k">Humans do</span>
+        <ul>
+          <li>Decide what the product should do, and say when it's wrong</li>
+          <li>Define the architecture</li>
+          <li>Review a project plan criterion by criterion, then approve the implementation plan</li>
+          <li>Rule on findings that need judgement: business rules, tradeoffs, safety</li>
+          <li>Decide which lessons from past agent runs become fixes</li>
+          <li>Sign off on product and on engineering, then press the button that releases</li>
+        </ul>
+      </div>
+      <div class="panel never">
+        <span class="panel-k">Humans never</span>
+        <ul>
+          <li>Write production code, a test, or a database migration</li>
+          <li>Read a pull request line by line. Seven specialist reviewer agents do that</li>
+          <li>Merge a clean pull request. It merges itself once every check and review has passed</li>
+          <li>Do manual QA, or build the test data QA needs</li>
+          <li>Chase a build failure, a lint error, or a merge conflict</li>
+          <li>Wave through their own work</li>
+        </ul>
+      </div>
+    </div>
+    <h3 style="margin-top:30px">The 16 decision points</h3>
+    <ol class="points">
+      <li>Mark up the project plan</li>
+      <li>Sign the product brief</li>
+      <li>Sign the technical analysis</li>
+      <li>Sign each architecture or product decision record</li>
+      <li>Approve a feature's acceptance criteria</li>
+      <li>Approve the implementation plan</li>
+      <li>Choose how the work is isolated</li>
+      <li>Rule on criteria discovered while building</li>
+      <li>Approve any new &ldquo;every X must also do Y&rdquo; obligation</li>
+      <li>Rule on review findings that need judgement</li>
+      <li>Decide what happens when the merge gate fails</li>
+      <li>Sign off the product</li>
+      <li>Sign off the engineering</li>
+      <li>Promote to staging</li>
+      <li>Promote to production</li>
+      <li>Choose which retro lessons become fixes</li>
+    </ol>
+  </section>
+
+  <!-- ================= SPEC FIRST ================= -->
+  <section class="block" id="spec">
+    <div class="section-head">
+      <p class="eyebrow">The premise</p>
+      <h2>Specification first</h2>
+      <p>
+        Agents are fast and literal. Given a vague brief they produce something plausible and
+        subtly wrong. So the specification is written first, at four altitudes down to the
+        procedure the agent itself follows, and the implementation is derived from it rather
+        than invented alongside it.
+      </p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-n">Altitude 1</span>
+        <h3>Decisions</h3>
+        <p>151 records: 112 on how the system is built, 39 on what the product does. Each kind has one named person who rules on it.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Altitude 2</span>
+        <h3>Rules</h3>
+        <p>82 rules translating those decisions into shapes an agent must produce and shapes that fail review.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Altitude 3</span>
+        <h3>Behaviour</h3>
+        <p>Numbered acceptance criteria per ticket, written as <em>start state → action → expected result</em> so a machine can run them.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Altitude 4</span>
+        <h3>Process</h3>
+        <p>60 written procedures: the steps the agent takes to do any of the above, specified as carefully as the code they produce.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ADR PROCESS ================= -->
+  <section class="block">
+    <div class="section-head">
+      <p class="eyebrow">Altitude 1, up close</p>
+      <h2>How a decision gets made</h2>
+      <p>
+        A decision record holds the decision, the reasoning, and <em>the alternatives that lost</em>,
+        so nobody re-proposes them next quarter. Architecture records are ruled by the tech lead,
+        product records by the product lead. This is the layer people guard most closely.
+      </p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-n">Step 1</span>
+        <h3>The gap surfaces</h3>
+        <p>Before large work, an agent surveys all 151 records and returns one line per relevant one, typically two to six. Work needing a decision none of them covers is reported as a gap, not assumed.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Step 2</span>
+        <h3>Drafted &amp; signed</h3>
+        <p>An agent drafts, after checking the ruling against every existing record. A conflict stops the write. A named human signs. Nothing proceeds on implied approval, and the signature goes on the record with a date.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Step 3</span>
+        <h3>Reviewed like code</h3>
+        <p>Records go through the same review gate as source, and later code is <a href="#decisions">reviewed against them</a>. Weakening a non-negotiable rule without recorded consent is a merge-blocking finding.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Step 4</span>
+        <h3>Superseded, not rewritten</h3>
+        <p>Draft → Accepted → Superseded. A replaced record points to its successor, and its number is never reused, so how the current answer was reached stays readable.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RULES ================= -->
+  <section class="block" id="rules">
+    <div class="section-head">
+      <p class="eyebrow">Altitude 2, up close</p>
+      <h2>Implementation isn't free-form either</h2>
+      <p>
+        The agent doesn't choose how to build. 82 written rules say which shapes are correct and
+        which fail review: how data is fetched, where business logic may live, what an error must
+        do, which component a form must use.
+      </p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-n">Loading</span>
+        <p>12 rules are always in mind. The other 70 are scoped to file paths and load only when a change touches their area, so nobody reads database rules to edit a button. Eight more documents load only when a procedure needs them.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Enforcement</span>
+        <p>Each rule is caught at the cheapest place that can catch it: the compiler, then about 465 automated checks, then a review lane, and only then a person.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Draining</span>
+        <p><em>Touch means migrate.</em> Edit a file still written the old way and you convert it in the same change, so debt shrinks with every piece of work rather than being frozen.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Conflicts</span>
+        <p><em>Surface, don't average.</em> When two patterns disagree, the agent picks one, says why, and flags the loser. It never writes something that satisfies both.</p>
+      </div>
+    </div>
+
+    <p class="outlabel">The automated checks, by kind</p>
+    <div class="checks">
+      <div class="check">
+        <span class="check-n">295</span>
+        <h3>Codebase sweeps</h3>
+        <p>Tests that scan the whole repository for banned shapes: a retired name, a stale pattern, a baseline that grew. 228 are marked to run every time, cached or not.</p>
+      </div>
+      <div class="check">
+        <span class="check-n">~110</span>
+        <h3>CI gates</h3>
+        <p>Database migration safety, money columns that carry a currency, generated docs that must stay current, a test for every new route.</p>
+      </div>
+      <div class="check">
+        <span class="check-n">64</span>
+        <h3>Custom lint rules</h3>
+        <p>Written for this codebase: layer direction, tenant checks, hand-rolled forms and buttons. New errors fail the build; old exceptions only shrink.</p>
+      </div>
+      <div class="check">
+        <span class="check-n">154</span>
+        <h3>Tests of the checks</h3>
+        <p>CI steps that test the gates and tooling themselves, so a check can't quietly stop checking. Not counted in the 465.</p>
+      </div>
+    </div>
+    <div class="note"><p><strong>Checks earn their place on a pull request.</strong> Each declares a tier based on how often it fails. Frequent failures run on every pull request, narrow ones only when their files change, and rare ones once a day, so more checks doesn't have to mean slower merges.</p></div>
+  </section>
+
+  <!-- ================= SELF-SPECIFYING CODE ================= -->
+  <section class="block big" id="self-specifying">
+    <h2>Self-specifying code: the structure requires the spec</h2>
+    <p>
+      A written rule tells an agent what to do. An instruction it has to remember will eventually be skipped.
+      So the most important parts of the specification don't stay in prose. They become the shape of the code,
+      and code that ignores them doesn't build, doesn't merge, or can't be written at all.
+    </p>
+    <p>
+      We call each one an <strong>obligation</strong>: any step of the form &ldquo;every X must also do Y&rdquo; where forgetting Y
+      would otherwise fail nothing. The registry holds 275. For 270 of them, a mechanism does the remembering.
+    </p>
+
+    <h3>Example: an agent adds a new write endpoint</h3>
+    <div class="duo">
+<pre class="code"><code style="background:none;padding:0;font-size:1em;color:inherit;overflow-wrap:normal">POST: {
+  <b>grant</b>:       'lot.edit',
+  <b>tenant</b>:      { from: 'record', table: 'lot' },
+  <b>concurrency</b>: {
+    kind: 'serialized',
+    test: 'POST.concurrency.test.ts',
+  },
+}</code></pre>
+      <ul class="asks">
+        <li><strong>Who may call it?</strong> The shared gate enforces the answer. The handler never sees a refused request.</li>
+        <li><strong>Whose data is it?</strong> The same gate checks the record belongs to the caller's auction house.</li>
+        <li><strong>What happens when two people write at once?</strong> Claiming it's safe means naming the race test that proves it.</li>
+      </ul>
+    </div>
+    <p class="fine" style="margin-top:12px">Simplified. The agent doesn't need to have read the rule: the code asks the questions, and a missing answer is an error.</p>
+
+    <h3>Five ways to make forgetting impossible, or at least loud</h3>
+    <p>Each obligation uses the highest rung that works. Rungs stack, and 152 obligations use more than one.</p>
+    <ol class="ladder">
+      <li><span><strong>One shared path</strong> every caller must go through &middot; 93</span><em>Forgetting is impossible</em></li>
+      <li><span><strong>A type or a lint rule</strong> &middot; 87</span><em>Fails the build</em></li>
+      <li><span><strong>A scan</strong> whose list of exceptions can only shrink &middot; 120</span><em>Fails the check</em></li>
+      <li><span><strong>A runtime check</strong> &middot; 23</span><em>Fails tests, alerts in production</em></li>
+      <li><span><strong>A completeness test</strong> over the whole set &middot; 148</span><em>Fails the suite</em></li>
+      <li><span><strong>Someone remembers</strong> &middot; 5</span><em>Fails nothing. Banned for new work</em></li>
+    </ol>
+    <p class="fine" style="margin-top:12px">Numbers are obligations using that rung. The five left to memory stay listed, so the gaps are visible.</p>
+
+    <h3>The agent has to notice when it is creating one</h3>
+    <div class="duo">
+      <div class="panel">
+        <h3>Three shapes give it away</h3>
+        <ul class="asks">
+          <li><strong>Writing it down.</strong> &ldquo;Every route must&hellip;&rdquo; or &ldquo;remember to&hellip;&rdquo;</li>
+          <li><strong>Copying it.</strong> The same side effect added to two or more sibling places.</li>
+          <li><strong>Fixing it.</strong> A bug whose cause is &ldquo;this path didn't, and its siblings do.&rdquo;</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Then it stops, before any code</h3>
+        <ul class="asks">
+          <li>It brings the tech lead the obligation in one sentence, every place it applies today, and a proposed mechanism.</li>
+          <li>The mechanism and its registry entry ship in the same pull request.</li>
+          <li>A bug fix that only patches the place that forgot is incomplete. The fix is making the next one unforgettable.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SKILLS ================= -->
+  <section class="block">
+    <div class="section-head">
+      <p class="eyebrow">Altitude 4, up close</p>
+      <h2>Every step is a skill, so every step repeats</h2>
+      <p>
+        An agent asked to "ship this" would improvise, and improvise differently each time. So
+        nothing is asked in the abstract. Each stage of the line is one of 60 <strong>skills</strong>:
+        a written procedure with numbered phases, hard rules, guardrails and edge cases. The
+        agent executes it rather than inventing one.
+      </p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-n">Same every time</span>
+        <p>The procedure is the same whoever runs it, whenever, on whatever model. Quality stops depending on how well the request happened to be phrased that morning.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">They compose</span>
+        <p>Skills call skills. Building invokes planning, then shipping; shipping invokes review, then the pull-request loop, then the merge. A person types one word and a chain of specified steps runs.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Stops are written in</span>
+        <p>Each skill names its own stop-and-ask points. A stop isn't a habit someone remembers. It's a step in the procedure that has to be executed, and so is the rule for when no stop is needed.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Improved once</span>
+        <p>A lesson becomes a reviewed edit to the skill, and every future run gets the fix. How lessons are found is <a href="#learning">below</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= THE PIPELINE ================= -->
+  <section class="block" id="line">
+    <div class="section-head">
+      <p class="eyebrow">The line</p>
+      <h2>Seven stages, front to back</h2>
+      <p>Each stage names the skills that run it. Amber marks a point where a person must answer before anything moves.</p>
+    </div>
+
+    <div class="rail">
+      <div class="rail-line" aria-hidden="true"></div>
+
+      <article class="station">
+        <div class="marker">1</div>
+        <div class="station-body">
+          <h2>Scoping a project</h2>
+          <div class="runs"><span class="skill-chip">/project-plan</span><span class="skill-chip">/add-project</span><span class="skill-chip">/decisions</span><span class="runs-t">A body of work is defined before any of it is split up</span></div>
+          <ul>
+            <li>The agent can't proceed until it can restate the problem and the requester agrees with the restatement.</li>
+            <li>The plan becomes a review page the product lead and tech lead mark up together: approve, edit or question every acceptance criterion, with a recommended answer beside every open decision.</li>
+            <li>A plain-English brief, then a technical analysis written <em>after</em> the decision survey, so the design is made inside the decisions, not against them.</li>
+            <li><strong>Twin Check.</strong> A separate agent that never sees the draft names the existing feature the design is shaped like, any screen that is an existing one with a fixed filter, and any library that already solves the hard part. If a twin exists, the design extends it.</li>
+            <li>A consolidation analysis of everywhere the affected concept already lives. This routinely inverts the scope: "wire up four screens" becomes "delete from three."</li>
+            <li>A dependency map: which tickets block which, and which can be built in parallel.</li>
+          </ul>
+          <div class="gate">
+            <span class="gate-tag">Human</span>
+            <span>Both leads review the plan. Product lead signs the brief. Tech lead signs the analysis. Hard stops: approval of something else doesn't count.</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="station">
+        <div class="marker">2</div>
+        <div class="station-body">
+          <h2>Filing a feature or a bug</h2>
+          <div class="runs"><span class="skill-chip">/add-feature</span><span class="skill-chip">/add-bug</span><span class="skill-chip">/split-item</span><span class="runs-t">One unit of work becomes one ticket</span></div>
+          <ul>
+            <li>The agent surveys the decision records and writes the ones that bind onto the ticket. It infers area, size and priority, then drafts numbered acceptance criteria phrased so a machine can execute them later.</li>
+            <li>Bugs also get a duplicate check and a regression list: <em>what nearby thing should I prove still works?</em></li>
+            <li>A ticket too big to ship in one piece is split into tickets that each ship alone, and the project's dependency map is updated to match.</li>
+          </ul>
+          <div class="gate">
+            <span class="gate-tag">Human</span>
+            <span>Features are shown as a draft for approval. Bugs file immediately: a report is cheap, losing one is expensive.</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="station">
+        <div class="marker">3</div>
+        <div class="station-body">
+          <h2>Building it</h2>
+          <div class="runs"><span class="skill-chip">/implement-feature</span><span class="skill-chip">/bugfix</span><span class="skill-chip">/plan</span><span class="runs-t">Explore, plan, then write, never the other way round</span></div>
+          <ul>
+            <li>The agent claims the ticket and follows one of two procedures: one for features, another for bugs. It checks that defects reproduce and that facts in the ticket are still true.</li>
+            <li>It writes a plan naming actual files, with the Twin Check run again against the code. <strong>The plan exists before a line of production code does.</strong></li>
+            <li>Tests come next and they <em>fail</em>. At a minimum, every acceptance criterion needs a failing test. The implementation's job is to turn them green.</li>
+            <li>Before handing off it walks every criterion against the running application.</li>
+            <li>Anything discovered during the build is added to the ticket for later steps to review.</li>
+          </ul>
+          <div class="gate">
+            <span class="gate-tag">Human</span>
+            <span>Approves the plan. Also: how to isolate the work, any criteria discovered while building, and any new obligation.</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="station">
+        <div class="marker">4</div>
+        <div class="station-body">
+          <h2>Preflight: review before anyone else sees it</h2>
+          <div class="runs"><span class="skill-chip">/preflight</span><span class="runs-t">Up to seven specialist reviewers read the change in parallel, locally</span></div>
+          <ul>
+            <li>A classifier decides which specialists are relevant. A copy edit doesn't wake the database reviewer.</li>
+            <li>Each runs as its own agent, with its own checklist and no sight of the others' findings.</li>
+            <li>Findings split into <em>mechanical</em> and <em>needs a human</em>. Mechanical ones are fixed on the spot; the rest stop and ask.</li>
+          </ul>
+          <div class="gate">
+            <span class="gate-tag">Human</span>
+            <span>Decide what to do about any issue whose fix is not mechanical: fix now, file for later, or overrule.</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="station">
+        <div class="marker">5</div>
+        <div class="station-body">
+          <h2>Pull request, review gate and merge</h2>
+          <div class="runs"><span class="skill-chip">/deploy</span><span class="skill-chip">/review-pr</span><span class="runs-t">The same reviewers run again in the cloud, alongside every automated check</span></div>
+          <ul>
+            <li>The request opens with a test plan carrying the ticket's own criteria IDs, so what gets verified traces back to what was asked for.</li>
+            <li>An aggregator tallies the lanes and blocks the merge on anything serious. The agent fixes those findings and pushes again, up to three rounds.</li>
+            <li>Alongside them run the deterministic checks the change can affect. The rest run every day against the development branch.</li>
+            <li><strong>Merging is automatic, under a strict rule.</strong> The pull request merges itself only when CI is green, the review of the latest push has finished, no serious finding is open and the branch merges cleanly.</li>
+          </ul>
+          <div class="gate">
+            <span class="gate-tag">Human</span>
+            <span>Only when the merge rule fails: a check that won't go green, a review that never posts, or a decision to defer a serious finding. A deferred finding always blocks the automatic merge.</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="station">
+        <div class="marker">6</div>
+        <div class="station-body">
+          <h2>QA: automated, deliberately at arm's length</h2>
+          <div class="runs"><span class="skill-chip">/ready-for-qa</span><span class="skill-chip">/notion-qa</span><span class="skill-chip">/qa-greenify</span><span class="skill-chip">/qa-triage</span><span class="runs-t">A second agent tests the shipped change on a live environment</span></div>
+          <ul>
+            <li>Up to three QA agents drain a queue at once. Each picks a ticket, finds the merged work by its ID, and drives a real browser through the criteria on the live development site.</li>
+            <li>Each criterion gets <strong>pass</strong>, <strong>fail</strong>, or <strong>couldn't test</strong>, with expected-versus-actual on failures. A repeat run re-tests the rows that failed, not the whole ticket.</li>
+            <li>The testing agent has no access to the ticket system. A separate step records the verdict, so it structurally cannot grade itself.</li>
+            <li>"Couldn't test" usually means the state a criterion needs can't be reached. <code>/qa-greenify</code> builds the missing test data and sends the ticket back for another run.</li>
+            <li><code>/qa-triage</code> goes through an owner's failed tickets, re-checks each against the live site, and routes it: a real defect to a bugfix, a small gap to a test written on the spot, missing test data to <code>/qa-greenify</code>.</li>
+          </ul>
+          <div class="gate none">
+            <span class="gate-tag">Human</span>
+            <span>None, by design.</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="station">
+        <div class="marker">7</div>
+        <div class="station-body">
+          <h2>Sign-off &amp; release</h2>
+          <div class="runs"><span class="skill-chip">/signoff-queue</span><span class="skill-chip">/product-signoff</span><span class="skill-chip">/tech-impl-summary</span><span class="skill-chip">/prod-impact</span><span class="runs-t">Two people, two questions, then promotion</span></div>
+          <ul>
+            <li>Each reviewer gets one sign-off page listing every ticket waiting for them, each proved on the development site with screenshots and measurements. Their ticks are written back to the ticket.</li>
+            <li><strong>Product:</strong> criterion by criterion, does this actually solve the problem someone reported?</li>
+            <li><strong>Engineering:</strong> what shipped, which patterns it used, whether it honours or violates the written decisions, and an honest critique of what could have been done better.</li>
+            <li>Only when both are ticked does the ticket close. Staging needs the entire test suite green on the exact commit. Before production, <code>/prod-impact</code> lists everything in the release that could touch existing customer data.</li>
+          </ul>
+          <div class="gate">
+            <span class="gate-tag">Human</span>
+            <span>Both sign-offs, and both promotions. Nothing reaches customers on an agent's initiative.</span>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ================= LEARNING ================= -->
+  <section class="block" id="learning">
+    <div class="section-head">
+      <p class="eyebrow">The loop</p>
+      <h2>The factory repairs itself, with a person choosing the repairs</h2>
+      <p>Agents log what slowed them down or looked wrong as they work. By 1 December that log had passed 9,700 entries, far too many to read, so three procedures turn it into work.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-n">Friction</span>
+        <h3>/retro-review</h3>
+        <p>Labels what cost each session time, scores whether earlier fixes worked, and recommends the next ones. Two reviews since November made 32 recommendations. People took 24 and skipped 8.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Defects</span>
+        <h3>/retro-product-triage</h3>
+        <p>Finds product bugs agents noticed in passing, checks each is really a defect, and files it. On the first run more than half the likely bugs turned out to be stale, intended or already fixed.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Duplication</span>
+        <h3>/retro-architecture-triage</h3>
+        <p>Groups reports of one concept built in two places, names the copy to keep, and files a ticket to delete the other. A script proves no report was dropped.</p>
+      </div>
+    </div>
+    <div class="note"><p><strong>The product's own AI is tested the same way.</strong> Auctogon has an assistant that answers staff questions. Every day about 100 adversarial questions, asked as four different staff roles, run against the development site, and about 90 how-to questions from real calls check its help answers. That run fails below 90% correct, or if any answer gives steps without citing an article.</p></div>
+  </section>
+
+  <!-- ================= HIGHLIGHTED SKILL 1: /review-pr ================= -->
+  <section class="block highlight">
+    <div class="section-head">
+      <p class="eyebrow">Highlighted skill #1</p>
+      <h2><span class="skill-title">/review-pr</span>: fan the change out to seven specialists</h2>
+      <p>
+        One reviewer reading for everything reads for nothing in particular. A classifier routes
+        each changed file to the specialists that can judge it, they run at once with no sight of
+        each other's findings, and every finding is posted as an inline comment on the exact line.
+      </p>
+    </div>
+
+    <div class="pipe">
+      <span class="pipe-k">Step 1 · The change</span>
+      <div class="filelist">
+        <div class="filerow"><code>migrations/…_add_inventory_items.sql</code><span class="lanetags">migrations · correctness · decisions</span></div>
+        <div class="filerow"><code>src/app/api/items/route.ts</code><span class="lanetags">security · tenant · correctness</span></div>
+        <div class="filerow"><code>src/lib/items/item-service.ts</code><span class="lanetags">correctness</span></div>
+        <div class="filerow"><code>src/lib/repositories/item-repository.ts</code><span class="lanetags">tenant · correctness · perf</span></div>
+        <div class="filerow"><code>src/components/items/AddItemForm.tsx</code><span class="lanetags">design · correctness</span></div>
+      </div>
+    </div>
+
+    <p class="outlabel">Step 2 · Up to seven lanes run in parallel, each producing its own findings</p>
+
+    <svg class="fan" viewBox="0 0 600 44" aria-hidden="true" focusable="false">
+      <path d="M300,0 C300,15 40.1,19 40.1,38"></path><path class="head" d="M40.1,44 l-2.6,-4.6 h5.2 z"></path>
+      <path d="M300,0 C300,15 126.8,19 126.8,38"></path><path class="head" d="M126.8,44 l-2.6,-4.6 h5.2 z"></path>
+      <path d="M300,0 C300,15 213.4,19 213.4,38"></path><path class="head" d="M213.4,44 l-2.6,-4.6 h5.2 z"></path>
+      <path d="M300,0 C300,15 300.1,19 300.1,38"></path><path class="head" d="M300.1,44 l-2.6,-4.6 h5.2 z"></path>
+      <path d="M300,0 C300,15 386.7,19 386.7,38"></path><path class="head" d="M386.7,44 l-2.6,-4.6 h5.2 z"></path>
+      <path d="M300,0 C300,15 473.4,19 473.4,38"></path><path class="head" d="M473.4,44 l-2.6,-4.6 h5.2 z"></path>
+      <path d="M300,0 C300,15 560.0,19 560.0,38"></path><path class="head" d="M560.0,44 l-2.6,-4.6 h5.2 z"></path>
+    </svg>
+
+    <div class="lanes">
+      <div class="lane hit-p2">
+        <span class="lane-id">Security</span>
+        <p>Auth bypass, secrets, information leaks</p>
+      </div>
+      <div class="lane clean">
+        <span class="lane-id">Tenancy</span>
+        <p>Can customer A's data reach customer B?</p>
+        <span class="lane-v v-ok">clean</span>
+      </div>
+      <div class="lane hit-p1">
+        <span class="lane-id">Migrations</span>
+        <p>Reversible, verified, safe on real data</p>
+      </div>
+      <div class="lane clean">
+        <span class="lane-id">Correctness</span>
+        <p>Logic, money maths, tests, layering</p>
+        <span class="lane-v v-ok">clean</span>
+      </div>
+      <div class="lane clean">
+        <span class="lane-id">Performance</span>
+        <p>Query shape, re-renders, payload size</p>
+        <span class="lane-v v-ok">clean</span>
+      </div>
+      <div class="lane hit-p3">
+        <span class="lane-id">Design</span>
+        <p>Primitives, tokens, empty and error states</p>
+      </div>
+      <div class="lane clean">
+        <span class="lane-id">Decisions</span>
+        <p>Does the code do what the records require?</p>
+        <span class="lane-v v-ok">clean</span>
+      </div>
+    </div>
+
+    <svg class="route" viewBox="0 0 600 44" aria-hidden="true" focusable="false">
+      <path d="M40.1,0 C40.1,17 97.4,23 97.4,38"></path><path class="head" d="M97.4,44 l-2.6,-4.6 h5.2 z"></path>
+      <path d="M213.4,0 C213.4,17 300,23 300,38"></path><path class="head" d="M300.0,44 l-2.6,-4.6 h5.2 z"></path>
+      <path d="M473.4,0 C473.4,17 502.6,23 502.6,38"></path><path class="head" d="M502.6,44 l-2.6,-4.6 h5.2 z"></path>
+    </svg>
+
+    <div class="findings">
+      <article class="finding f-p2">
+        <div class="finding-head">
+          <span class="sev-id sev-p2">P2</span>
+          <span class="finding-lane">security</span>
+          <code class="finding-loc">api/items/route.ts:41</code>
+        </div>
+        <p>
+          <strong>403 on a cross-tenant id is an enumeration oracle.</strong> A caller who guesses a
+          real id gets <code>403</code>; a made-up id gets <code>404</code>. That difference confirms
+          the record exists. Return <code>404</code> with the identical body for both.
+        </p>
+      </article>
+
+      <article class="finding f-p1">
+        <div class="finding-head">
+          <span class="sev-id sev-p1">P1</span>
+          <span class="finding-lane">migrations</span>
+          <code class="finding-loc">…_add_inventory_items.sql:24</code>
+        </div>
+        <p>
+          <strong>New foreign key ships with no index.</strong>
+          <code>inventory_items.seller_customer_id → customers(id)</code> leaves every delete on
+          <code>customers</code> scanning the child table, and the settlement join with it. Add
+          <code>CREATE INDEX CONCURRENTLY</code> in the same migration.
+        </p>
+      </article>
+
+      <article class="finding f-p3">
+        <div class="finding-head">
+          <span class="sev-id sev-p3">P3</span>
+          <span class="finding-lane">design</span>
+          <code class="finding-loc">AddItemForm.tsx:88</code>
+        </div>
+        <p>
+          <strong>Error state uses a raw Tailwind red.</strong> <code>text-red-500</code> instead of
+          the danger token: off-palette, and below the contrast floor on the dark ground.
+        </p>
+      </article>
+    </div>
+
+  </section>
+
+
+  <!-- ================= HIGHLIGHTED SKILL 2: /decisions ================= -->
+  <section class="block highlight" id="decisions">
+    <div class="section-head">
+      <p class="eyebrow">Highlighted skill #2</p>
+      <h2><span class="skill-title">/decisions</span>: plan inside the record, then get reviewed against it</h2>
+      <p>
+        Before any sizeable piece of work, the agent reads the decision record. Reading
+        151 documents in full would drown the session before it starts, so the procedure is a funnel:
+        skim everything cheaply, read the few that matter properly, and emit a checklist.
+      </p>
+    </div>
+
+    <div class="funnel">
+      <div class="fstage">
+        <span class="fstage-k">Step 1 · Skim</span>
+        <p>One token-efficient pass over a short summary of every record.</p>
+      </div>
+      <div class="farrow" aria-hidden="true"></div>
+      <div class="fstage">
+        <span class="fstage-k">Step 2 · Triage</span>
+        <p>Sorted against the task. When in doubt, keep: a missed constraint costs more than an extra read.</p>
+      </div>
+      <div class="farrow" aria-hidden="true"></div>
+      <div class="fstage">
+        <span class="fstage-k">Step 3 · Read</span>
+        <p>The survivors read in full, with their paired enforcement rules.</p>
+      </div>
+    </div>
+
+    <div class="vflow" aria-hidden="true"><div class="vflow-arrow"></div></div>
+
+    <p class="outlabel">Step 4 · Output: one imperative line per constraint, pasted straight into the plan</p>
+
+    <div class="tablewrap">
+      <table class="adrout">
+        <thead>
+          <tr><th scope="col">Record</th><th scope="col">Title</th><th scope="col">Constraint on this task</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="adr-n">020</td><td>Denormalized&nbsp;Columns</td><td>Denormalized <code>customer_name</code> on the item violates 3NF; join instead</td></tr>
+          <tr><td class="adr-n">023</td><td>Predicate&nbsp;Lifecycle</td><td>Item sold is a nullable timestamp, never a boolean, never a status enum</td></tr>
+          <tr><td class="adr-n">044</td><td>Must&nbsp;Consolidate</td><td>Delete the old modal and its wiring; declare any residue in the PR</td></tr>
+          <tr><td class="adr-n">068</td><td>Twin&nbsp;Check</td><td>The item form is a twin of the lot form; extend it rather than building a second one</td></tr>
+          <tr class="faded"><td class="adr-n">034</td><td>Field&nbsp;Editability</td><td>Warn the operator before editing a sold item</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:34px;font-size:1.1rem">Then the finished code is checked against the record</h3>
+    <p>
+      Planning inside the decisions isn't proof the code follows them. So each record says how a violation would be caught.
+      One question sorts every requirement: <em>could a deterministic check catch it?</em>
+    </p>
+    <div class="split">
+      <div class="panel does">
+        <span class="panel-k">Yes &rarr; Enforcement</span>
+        <p>The record names the test, scan, type or lint rule that catches it. No AI judgement is spent on it.</p>
+      </div>
+      <div class="panel does">
+        <span class="panel-k">No &rarr; Conformance</span>
+        <p>The record states the violation as a line a reviewer can rule on, with its severity. Each record's lines must fit in 1,500 characters.</p>
+      </div>
+    </div>
+
+    <p class="outlabel">Three of the 822 conformance lines, from 146 records</p>
+    <ul class="lines">
+      <li><span class="sev-id sev-p1">P1</span><span>A diff that sends an upload, email or notification inside the transaction rather than post-commit violates &sect; Aggregates.</span></li>
+      <li><span class="sev-id sev-p1">P1</span><span>Rule, ADR, plan or comment text that creates an obligation with no mechanism, or answers a forgotten step with &ldquo;remember to &hellip;&rdquo;, violates the ruling.</span></li>
+      <li><span class="sev-id sev-p2">P2</span><span>A diff that puts business rules in a repository method or a route handler rather than the service violates &sect; The layers.</span></li>
+    </ul>
+
+    <div class="steps" style="margin-top:22px">
+      <div class="step"><h3>Read before the diff</h3><p>The lines are compiled into one file. The Decisions reviewer reads all of it before it looks at the change, then opens the records that govern the files touched.</p></div>
+      <div class="step"><h3>Looks for what's missing</h3><p>A diff shows what was added. The reviewer also lists what the records say must be present on that screen or route, and checks that it is.</p></div>
+      <div class="step"><h3>Code and record disagree</h3><p>It doesn't assume the record is out of date. It reports the conflict and which side the evidence supports, so a bug can't quietly rewrite the decision.</p></div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
